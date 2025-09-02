@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { WorkoutData, Workout } from '../types/workout';
+import { WorkoutData, Workout, RepRange } from '../types/workout';
 import { Plus, Trash2, Edit3, Settings, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface RoutineTabProps {
@@ -11,6 +11,22 @@ interface RoutineTabProps {
   onUpdateWorkout: (dayId: string, workoutId: string, updates: Partial<Workout>) => void;
 }
 
+const formatRepRange = (repRange: RepRange): string => {
+  if (repRange.max && repRange.max !== repRange.min) {
+    return `${repRange.min}-${repRange.max}`;
+  }
+  return repRange.min.toString();
+};
+
+const parseRepInput = (input: string): RepRange => {
+  const trimmed = input.trim();
+  if (trimmed.includes('-')) {
+    const [min, max] = trimmed.split('-').map(n => parseInt(n.trim()));
+    return { min: min || 1, max: max || min || 1 };
+  }
+  const num = parseInt(trimmed) || 1;
+  return { min: num };
+};
 export const RoutineTab: React.FC<RoutineTabProps> = ({
   data,
   onAddDay,
@@ -27,7 +43,7 @@ export const RoutineTab: React.FC<RoutineTabProps> = ({
   const [newWorkout, setNewWorkout] = useState({
     name: '',
     defaultSets: 3,
-    defaultReps: 10,
+    defaultReps: '8-12',
     machineSetupNotes: ''
   });
 
@@ -42,11 +58,25 @@ export const RoutineTab: React.FC<RoutineTabProps> = ({
   const handleAddWorkout = (dayId: string) => {
     if (newWorkout.name.trim()) {
       onAddWorkout(dayId, newWorkout);
-      setNewWorkout({ name: '', defaultSets: 3, defaultReps: 10, machineSetupNotes: '' });
-      setShowAddWorkout(null);
+      setNewWorkout({ name: '', defaultSets: 3, defaultReps: '8-12', machineSetupNotes: '' });
+        defaultReps: parseRepInput(newWorkout.defaultReps)
     }
   };
 
+  const [editingReps, setEditingReps] = useState<string>('');
+
+  const startEditingWorkout = (workout: Workout) => {
+    setEditingWorkout(workout.id);
+    setEditingReps(formatRepRange(workout.defaultReps));
+  };
+
+  const saveWorkoutEdit = (dayId: string, workoutId: string) => {
+    onUpdateWorkout(dayId, workoutId, {
+      defaultReps: parseRepInput(editingReps)
+    });
+    setEditingWorkout(null);
+    setEditingReps('');
+  };
   return (
     <div className="p-4 pb-20">
       <div className="flex items-center space-x-3 mb-6">
@@ -153,12 +183,13 @@ export const RoutineTab: React.FC<RoutineTabProps> = ({
                               />
                             </div>
                             <div>
-                              <label className="block text-xs text-gray-500 mb-1">Reps</label>
+                              <label className="block text-xs text-gray-500 mb-1">Reps (e.g., 8 or 8-12)</label>
                               <input
-                                type="number"
-                                value={workout.defaultReps}
-                                onChange={(e) => onUpdateWorkout(day.id, workout.id, { defaultReps: parseInt(e.target.value) || 1 })}
+                                type="text"
+                                value={editingReps}
+                                onChange={(e) => setEditingReps(e.target.value)}
                                 className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="8-12"
                               />
                             </div>
                           </div>
@@ -171,13 +202,16 @@ export const RoutineTab: React.FC<RoutineTabProps> = ({
                           />
                           <div className="flex space-x-2">
                             <button
-                              onClick={() => setEditingWorkout(null)}
+                              onClick={() => saveWorkoutEdit(day.id, workout.id)}
                               className="flex-1 bg-blue-600 text-white px-3 py-2 text-sm rounded-md hover:bg-blue-700 transition-colors"
                             >
                               Save
                             </button>
                             <button
-                              onClick={() => setEditingWorkout(null)}
+                              onClick={() => {
+                                setEditingWorkout(null);
+                                setEditingReps('');
+                              }}
                               className="flex-1 bg-gray-300 text-gray-700 px-3 py-2 text-sm rounded-md hover:bg-gray-400 transition-colors"
                             >
                               Cancel
@@ -189,7 +223,7 @@ export const RoutineTab: React.FC<RoutineTabProps> = ({
                           <div>
                             <h4 className="font-medium text-gray-900">{workout.name}</h4>
                             <p className="text-sm text-gray-600">
-                              {workout.defaultSets} × {workout.defaultReps}
+                              {workout.defaultSets} × {formatRepRange(workout.defaultReps)}
                             </p>
                             {workout.machineSetupNotes && (
                               <p className="text-xs text-gray-500 mt-1">{workout.machineSetupNotes}</p>
@@ -197,7 +231,7 @@ export const RoutineTab: React.FC<RoutineTabProps> = ({
                           </div>
                           <div className="flex space-x-2">
                             <button
-                              onClick={() => setEditingWorkout(workout.id)}
+                              onClick={() => startEditingWorkout(workout)}
                               className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-full transition-colors"
                             >
                               <Edit3 className="h-4 w-4" />
@@ -236,12 +270,13 @@ export const RoutineTab: React.FC<RoutineTabProps> = ({
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-gray-500 mb-1">Default Reps</label>
+                            <label className="block text-xs text-gray-500 mb-1">Default Reps (e.g., 8 or 8-12)</label>
                             <input
-                              type="number"
+                              type="text"
                               value={newWorkout.defaultReps}
-                              onChange={(e) => setNewWorkout({ ...newWorkout, defaultReps: parseInt(e.target.value) || 1 })}
+                              onChange={(e) => setNewWorkout({ ...newWorkout, defaultReps: e.target.value })}
                               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                              placeholder="8-12"
                             />
                           </div>
                         </div>
@@ -263,7 +298,7 @@ export const RoutineTab: React.FC<RoutineTabProps> = ({
                           <button
                             onClick={() => {
                               setShowAddWorkout(null);
-                              setNewWorkout({ name: '', defaultSets: 3, defaultReps: 10, machineSetupNotes: '' });
+                              setNewWorkout({ name: '', defaultSets: 3, defaultReps: '8-12', machineSetupNotes: '' });
                             }}
                             className="flex-1 bg-gray-300 text-gray-700 px-3 py-2 text-sm rounded-md hover:bg-gray-400 transition-colors"
                           >

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Workout, WorkoutSet } from '../types/workout';
+import { Workout, WorkoutSet, RepRange } from '../types/workout';
 import { Check, ChevronDown, ChevronUp, Plus, Minus } from 'lucide-react';
 
 interface WorkoutItemProps {
@@ -8,6 +8,12 @@ interface WorkoutItemProps {
   onToggleCompleted: () => void;
 }
 
+const formatRepRange = (repRange: RepRange): string => {
+  if (repRange.max && repRange.max !== repRange.min) {
+    return `${repRange.min}-${repRange.max}`;
+  }
+  return repRange.min.toString();
+};
 export const WorkoutItem: React.FC<WorkoutItemProps> = ({
   workout,
   onUpdateSets,
@@ -19,7 +25,7 @@ export const WorkoutItem: React.FC<WorkoutItemProps> = ({
       return workout.todaySets;
     }
     return Array.from({ length: workout.defaultSets }, () => ({
-      reps: workout.defaultReps,
+      reps: workout.defaultReps.min,
       weight: 0,
       completed: false
     }));
@@ -35,7 +41,7 @@ export const WorkoutItem: React.FC<WorkoutItemProps> = ({
 
   const addSet = () => {
     const newSet: WorkoutSet = {
-      reps: workout.defaultReps,
+      reps: workout.defaultReps.min,
       weight: sets[sets.length - 1]?.weight || 0,
       completed: false
     };
@@ -74,7 +80,7 @@ export const WorkoutItem: React.FC<WorkoutItemProps> = ({
                 {workout.name}
               </h3>
               <p className="text-sm text-gray-500">
-                {completedSets}/{sets.length} sets • {workout.defaultSets} × {workout.defaultReps} default
+                {completedSets}/{sets.length} sets • {workout.defaultSets} × {formatRepRange(workout.defaultReps)} default
               </p>
             </div>
           </div>
@@ -100,13 +106,13 @@ export const WorkoutItem: React.FC<WorkoutItemProps> = ({
                   <div className="grid grid-cols-3 gap-4 text-sm">
                     <div className="font-medium text-gray-600">Set</div>
                     <div className="font-medium text-gray-600">Reps</div>
-                    <div className="font-medium text-gray-600">Weight</div>
+                    <div className="font-medium text-gray-600">Weight (kg)</div>
                   </div>
                   {workout.previousSets.map((set, index) => (
                     <div key={index} className="grid grid-cols-3 gap-4 text-sm mt-2">
                       <div>{index + 1}</div>
                       <div>{set.reps}</div>
-                      <div>{set.weight} lbs</div>
+                      <div>{set.weight} kg</div>
                     </div>
                   ))}
                 </div>
@@ -154,9 +160,10 @@ export const WorkoutItem: React.FC<WorkoutItemProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-gray-500 mb-1">Weight (lbs)</label>
+                        <label className="block text-xs text-gray-500 mb-1">Weight (kg)</label>
                         <input
                           type="number"
+                          step="0.5"
                           value={set.weight}
                           onChange={(e) => updateSet(index, 'weight', parseFloat(e.target.value) || 0)}
                           className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"

@@ -1,13 +1,20 @@
 import { useState, useEffect } from 'react';
 import { WorkoutData, WorkoutDay, Workout, WorkoutSet } from '../types/workout';
-import { saveWorkoutData, loadWorkoutData } from '../utils/storage';
+import { saveWorkoutData, loadWorkoutData, getCurrentUser } from '../utils/storage';
 
-export const useWorkoutData = () => {
-  const [data, setData] = useState<WorkoutData>(loadWorkoutData);
+export const useWorkoutData = (userId: string) => {
+  const [data, setData] = useState<WorkoutData>(() => loadWorkoutData(userId));
 
   useEffect(() => {
-    saveWorkoutData(data);
-  }, [data]);
+    if (data.userId === userId) {
+      saveWorkoutData(data);
+    }
+  }, [data, userId]);
+
+  // Reload data when user changes
+  useEffect(() => {
+    setData(loadWorkoutData(userId));
+  }, [userId]);
 
   const selectDay = (dayId: string) => {
     setData(prev => ({
@@ -16,6 +23,16 @@ export const useWorkoutData = () => {
     }));
   };
 
+  const markDayCompleted = (dayId: string) => {
+    setData(prev => ({
+      ...prev,
+      days: prev.days.map(day =>
+        day.id === dayId
+          ? { ...day, completedAt: new Date().toISOString() }
+          : day
+      )
+    }));
+  };
   const updateWorkoutSets = (dayId: string, workoutId: string, sets: WorkoutSet[]) => {
     setData(prev => ({
       ...prev,
@@ -121,6 +138,7 @@ export const useWorkoutData = () => {
   return {
     data,
     selectDay,
+    markDayCompleted,
     updateWorkoutSets,
     toggleWorkoutCompleted,
     addDay,

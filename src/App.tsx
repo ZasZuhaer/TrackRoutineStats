@@ -1,14 +1,41 @@
 import React, { useState } from 'react';
 import { TabType } from './types/workout';
 import { useWorkoutData } from './hooks/useWorkoutData';
+import { Login } from './components/Login';
 import { TrackTab } from './components/TrackTab';
 import { RoutineTab } from './components/RoutineTab';
 import { StatsTab } from './components/StatsTab';
-import { Trophy, Settings, BarChart3 } from 'lucide-react';
+import { Trophy, Settings, BarChart3, LogOut, User } from 'lucide-react';
+import { getCurrentUser, setCurrentUser, logout } from './utils/storage';
+import { User as UserType } from './types/workout';
 
 function App() {
   const [activeTab, setActiveTab] = useState<TabType>('track');
-  const workoutData = useWorkoutData();
+  const [currentUser, setCurrentUserState] = useState<UserType | null>(() => {
+    const userId = getCurrentUser();
+    if (userId) {
+      // Return a basic user object - in real app this would come from database
+      return { id: userId, name: userId === 'afnan' ? 'Afnan' : 'Zuhaer', sequence: '' };
+    }
+    return null;
+  });
+
+  const workoutData = useWorkoutData(currentUser?.id || '');
+
+  const handleLogin = (user: UserType) => {
+    setCurrentUser(user.id);
+    setCurrentUserState(user);
+  };
+
+  const handleLogout = () => {
+    logout();
+    setCurrentUserState(null);
+    setActiveTab('track');
+  };
+
+  if (!currentUser) {
+    return <Login onLogin={handleLogin} />;
+  }
 
   const tabs = [
     { id: 'track' as TabType, name: 'Track', icon: Trophy },
@@ -23,6 +50,7 @@ function App() {
           <TrackTab
             data={workoutData.data}
             onSelectDay={workoutData.selectDay}
+            onMarkDayCompleted={workoutData.markDayCompleted}
             onUpdateWorkoutSets={workoutData.updateWorkoutSets}
             onToggleWorkoutCompleted={workoutData.toggleWorkoutCompleted}
           />
@@ -47,8 +75,28 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-200 px-4 py-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="bg-blue-100 rounded-full p-2">
+              <User className="h-5 w-5 text-blue-600" />
+            </div>
+            <div>
+              <p className="font-semibold text-gray-900">{currentUser.name}</p>
+              <p className="text-xs text-gray-500">Workout Tracker</p>
+            </div>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+          >
+            <LogOut className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
       {/* Main Content */}
-      <main className="min-h-screen">
+      <main className="min-h-screen pt-0">
         {renderActiveTab()}
       </main>
 
